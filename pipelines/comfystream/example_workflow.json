@@ -1,0 +1,21 @@
+{
+  "1": {
+    "inputs": {},
+    "class_type": "PrimaryInputLoadImage",
+    "_meta": {
+      "title": "Primary Input Load Image"
+    }
+  },
+  "2": {
+    "inputs": {
+      "images": [
+        "1",
+        0
+      ]
+    },
+    "class_type": "PreviewImage",
+    "_meta": {
+      "title": "Preview Image"
+    }
+  }
+}

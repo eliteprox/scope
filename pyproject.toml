@@ -50,6 +50,7 @@ dependencies = [
     "torchcodec>=0.7.0",
     "torchao==0.13.0",
     "kernels>=0.10.4",
+    "comfystream @ git+https://github.com/livepeer/comfystream.git@2cdea1046231895b4f5f48a1f8a95d4a1e0a657c",
 ]
 
 [project.scripts]
@@ -133,6 +134,9 @@ known-first-party = ["lib"]
 [build-system]
 requires = ["hatchling", "editables"]
 build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build]
 include = [

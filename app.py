@@ -354,6 +354,161 @@ async def get_hardware_info():
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
+@app.get("/api/v1/comfystream/workflows")
+async def get_comfystream_workflows():
+    """Get list of available workflows from comfy-workflows-api."""
+    import httpx
+
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get("https://eliteencoder.net:8088/workflows")
+            response.raise_for_status()
+            workflows_data = response.json()
+
+            # Transform API response to our schema format
+            from lib.schema import WorkflowListResponse, WorkflowMetadata
+
+            workflows = []
+            for workflow in workflows_data:
+                workflows.append(
+                    WorkflowMetadata(
+                        id=workflow.get("id", workflow.get("name", "unknown")),
+                        name=workflow.get("name", "Unnamed Workflow"),
+                        description=workflow.get("description"),
+                        author=workflow.get("author"),
+                        tags=workflow.get("tags", []),
+                    )
+                )
+
+            return WorkflowListResponse(workflows=workflows)
+    except Exception as e:
+        logger.error(f"Error fetching workflows: {e}")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@app.get("/api/v1/comfystream/workflows/{workflow_id}")
+async def get_comfystream_workflow(workflow_id: str):
+    """Get a specific workflow from comfy-workflows-api."""
+    import httpx
+
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"https://eliteencoder.net:8088/workflows/{workflow_id}"
+            )
+            response.raise_for_status()
+            workflow_data = response.json()
+
+            from lib.schema import WorkflowMetadata, WorkflowResponse
+
+            metadata = None
+            if "metadata" in workflow_data:
+                metadata = WorkflowMetadata(
+                    id=workflow_data["metadata"].get("id", workflow_id),
+                    name=workflow_data["metadata"].get("name", "Unnamed Workflow"),
+                    description=workflow_data["metadata"].get("description"),
+                    author=workflow_data["metadata"].get("author"),
+                    tags=workflow_data["metadata"].get("tags", []),
+                )
+
+            return WorkflowResponse(
+                id=workflow_id,
+                workflow=workflow_data.get("workflow", workflow_data),
+                metadata=metadata,
+            )
+    except Exception as e:
+        logger.error(f"Error fetching workflow {workflow_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@app.post("/api/v1/comfystream/nodes")
+async def get_comfystream_nodes(
+    pipeline_manager: PipelineManager = Depends(get_pipeline_manager),
+):
+    """Get nodes information from the currently loaded ComfyStream pipeline."""
+    try:
+        if not pipeline_manager.is_loaded():
+            raise HTTPException(
+                status_code=400, detail="No pipeline loaded. Load a pipeline first."
+            )
+
+        if pipeline_manager.pipeline_id != "comfystream":
+            raise HTTPException(
+                status_code=400,
+                detail=f"Current pipeline is {pipeline_manager.pipeline_id}, not comfystream",
+            )
+
+        pipeline = pipeline_manager.get_pipeline()
+
+        # Get nodes info from the pipeline
+        nodes_info = pipeline.get_nodes_info()
+
+        from lib.schema import NodeInputMetadata, NodeMetadata, NodesInfoResponse
+
+        # Transform to response format
+        formatted_nodes = {}
+        for prompt_idx, nodes in nodes_info.items():
+            formatted_nodes[str(prompt_idx)] = {}
+            for node_id, node_data in nodes.items():
+                inputs_metadata = {}
+                for input_name, input_data in node_data.get("inputs", {}).items():
+                    inputs_metadata[input_name] = NodeInputMetadata(
+                        value=input_data.get("value"),
+                        type=input_data.get("type", "unknown"),
+                        min=input_data.get("min"),
+                        max=input_data.get("max"),
+                        widget=input_data.get("widget"),
+                        required=input_data.get("required"),
+                    )
+
+                formatted_nodes[str(prompt_idx)][node_id] = NodeMetadata(
+                    class_type=node_data.get("class_type", "unknown"),
+                    inputs=inputs_metadata,
+                )
+
+        return NodesInfoResponse(nodes=formatted_nodes)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error getting nodes info: {e}")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@app.post("/api/v1/comfystream/update-nodes")
+async def update_comfystream_nodes(
+    request: "NodeUpdatesRequest",
+    pipeline_manager: PipelineManager = Depends(get_pipeline_manager),
+):
+    """Update node parameters in the currently loaded ComfyStream pipeline."""
+    from lib.schema import NodeUpdatesRequest, NodeUpdatesResponse
+
+    try:
+        if not pipeline_manager.is_loaded():
+            raise HTTPException(
+                status_code=400, detail="No pipeline loaded. Load a pipeline first."
+            )
+
+        if pipeline_manager.pipeline_id != "comfystream":
+            raise HTTPException(
+                status_code=400,
+                detail=f"Current pipeline is {pipeline_manager.pipeline_id}, not comfystream",
+            )
+
+        pipeline = pipeline_manager.get_pipeline()
+
+        # Update nodes via prepare method
+        pipeline.prepare(should_prepare=False, node_updates=request.node_updates)
+
+        return NodeUpdatesResponse(
+            success=True, message="Node parameters updated successfully"
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating nodes: {e}")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
 @app.get("/{path:path}")
 async def serve_frontend(request: Request, path: str):
     """Serve the frontend for all non-API routes (fallback for client-side routing)."""

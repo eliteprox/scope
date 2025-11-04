@@ -171,6 +171,20 @@ class KreaRealtimeVideoLoadParams(PipelineLoadParams):
     )
 
 
+class ComfyStreamLoadParams(PipelineLoadParams):
+    """Load parameters for ComfyStream pipeline."""
+
+    cwd: str = Field(..., description="ComfyUI workspace directory path")
+    workflow: dict | str = Field(
+        ..., description="Workflow dict or path to workflow JSON file"
+    )
+    height: int = Field(default=512, description="Target video height", ge=64, le=2048)
+    width: int = Field(default=512, description="Target video width", ge=64, le=2048)
+    comfyui_log_level: int | None = Field(
+        default=None, description="Optional log level for ComfyUI inference"
+    )
+
+
 class PipelineLoadRequest(BaseModel):
     """Pipeline load request schema."""
 
@@ -183,6 +197,7 @@ class PipelineLoadRequest(BaseModel):
         | VodLoadParams
         | LongLiveLoadParams
         | KreaRealtimeVideoLoadParams
+        | ComfyStreamLoadParams
         | None
     ) = Field(default=None, description="Pipeline-specific load parameters")
 
@@ -198,3 +213,77 @@ class PipelineStatusResponse(BaseModel):
     error: str | None = Field(
         default=None, description="Error message if status is error"
     )
+
+
+class WorkflowMetadata(BaseModel):
+    """Metadata for a workflow from the API."""
+
+    id: str = Field(..., description="Workflow ID")
+    name: str = Field(..., description="Workflow name")
+    description: str | None = Field(default=None, description="Workflow description")
+    author: str | None = Field(default=None, description="Workflow author")
+    tags: list[str] | None = Field(default=None, description="Workflow tags")
+
+
+class WorkflowListResponse(BaseModel):
+    """Response for listing workflows."""
+
+    workflows: list[WorkflowMetadata] = Field(
+        ..., description="List of available workflows"
+    )
+
+
+class WorkflowResponse(BaseModel):
+    """Response for getting a specific workflow."""
+
+    id: str = Field(..., description="Workflow ID")
+    workflow: dict = Field(..., description="Workflow definition")
+    metadata: WorkflowMetadata | None = Field(
+        default=None, description="Workflow metadata"
+    )
+
+
+class NodeInputMetadata(BaseModel):
+    """Metadata for a node input parameter."""
+
+    value: str | int | float | list | None = Field(
+        default=None, description="Current or default value"
+    )
+    type: str = Field(..., description="Input type (INT, FLOAT, STRING, combo, etc.)")
+    min: int | float | None = Field(default=None, description="Minimum value")
+    max: int | float | None = Field(default=None, description="Maximum value")
+    widget: str | None = Field(default=None, description="Widget type")
+    required: bool | None = Field(default=None, description="Whether input is required")
+
+
+class NodeMetadata(BaseModel):
+    """Metadata for a workflow node."""
+
+    class_type: str = Field(..., description="Node class type")
+    inputs: dict[str, NodeInputMetadata] = Field(
+        default={}, description="Node input parameters"
+    )
+
+
+class NodesInfoResponse(BaseModel):
+    """Response for getting workflow nodes information."""
+
+    nodes: dict[str, dict[str, NodeMetadata]] = Field(
+        ...,
+        description="Nodes info by prompt index, then by node ID. Each node contains class_type and inputs metadata.",
+    )
+
+
+class NodeUpdatesRequest(BaseModel):
+    """Request for updating node parameters."""
+
+    node_updates: dict[str, dict[str, str | int | float]] = Field(
+        ..., description="Node updates: {node_id: {param_name: param_value}}"
+    )
+
+
+class NodeUpdatesResponse(BaseModel):
+    """Response for node updates."""
+
+    success: bool = Field(..., description="Whether the update was successful")
+    message: str | None = Field(default=None, description="Optional message")

@@ -369,6 +369,41 @@ class PipelineManager:
             logger.info("krea-realtime-video pipeline initialized")
             return pipeline
 
+        elif pipeline_id == "comfystream":
+            from pipelines.comfystream.pipeline import ComfyStreamScopePipeline
+
+            # Extract parameters
+            if not load_params:
+                raise ValueError(
+                    "comfystream pipeline requires load_params with 'cwd' and 'workflow'"
+                )
+
+            cwd = load_params.get("cwd")
+            if not cwd:
+                raise ValueError("comfystream pipeline requires 'cwd' parameter")
+
+            workflow = load_params.get("workflow") or load_params.get("workflow_path")
+            if not workflow:
+                raise ValueError(
+                    "comfystream pipeline requires 'workflow' or 'workflow_path' parameter"
+                )
+
+            height = load_params.get("height", 512)
+            width = load_params.get("width", 512)
+            comfyui_log_level = load_params.get("comfyui_log_level")
+
+            pipeline = ComfyStreamScopePipeline(
+                cwd=cwd,
+                workflow=workflow,
+                height=height,
+                width=width,
+                device=torch.device("cuda"),
+                dtype=torch.bfloat16,
+                comfyui_log_level=comfyui_log_level,
+            )
+            logger.info("ComfyStream pipeline initialized")
+            return pipeline
+
         else:
             raise ValueError(f"Invalid pipeline ID: {pipeline_id}")
 
