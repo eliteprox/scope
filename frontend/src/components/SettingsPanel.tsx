@@ -20,10 +20,12 @@ import { Button } from "./ui/button";
 import { Toggle } from "./ui/toggle";
 import { SliderWithInput } from "./ui/slider-with-input";
 import { Hammer, Info, Minus, Plus, RotateCcw } from "lucide-react";
-import { PIPELINES } from "../data/pipelines";
+import { PIPELINES, type PipelineInfo } from "../data/pipelines";
 import { PARAMETER_METADATA } from "../data/parameterMetadata";
 import { DenoisingStepsSlider } from "./DenoisingStepsSlider";
+import { ComfyStreamSettings } from "./ComfyStreamSettings";
 import { getDefaultDenoisingSteps, getDefaultResolution } from "../lib/utils";
+import { getAvailablePipelines } from "../lib/api";
 import type { PipelineId } from "../types";
 
 const MIN_DIMENSION = 16;
@@ -52,6 +54,9 @@ interface SettingsPanelProps {
   quantization?: "fp8_e4m3fn" | null;
   onQuantizationChange?: (quantization: "fp8_e4m3fn" | null) => void;
   onResetCache?: () => void;
+  // ComfyStream-specific props
+  comfystreamWorkflow?: Record<string, unknown> | null;
+  onComfystreamWorkflowChange?: (workflow: Record<string, unknown>) => void;
 }
 
 export function SettingsPanel({
@@ -75,16 +80,40 @@ export function SettingsPanel({
   quantization = "fp8_e4m3fn",
   onQuantizationChange,
   onResetCache,
+  comfystreamWorkflow = null,
+  onComfystreamWorkflowChange,
 }: SettingsPanelProps) {
   // Use pipeline-specific default if resolution is not provided
   const effectiveResolution = resolution || getDefaultResolution(pipelineId);
   // Local state for noise scale for immediate UI feedback
   const [localNoiseScale, setLocalNoiseScale] = useState<number>(noiseScale);
 
+  // Available pipelines state
+  const [availablePipelines, setAvailablePipelines] = useState<Record<string, PipelineInfo>>(PIPELINES);
+
   // Validation error states
   const [heightError, setHeightError] = useState<string | null>(null);
   const [widthError, setWidthError] = useState<string | null>(null);
   const [seedError, setSeedError] = useState<string | null>(null);
+
+  // Fetch available pipelines on mount
+  useEffect(() => {
+    const fetchAvailablePipelines = async () => {
+      try {
+        const available = await getAvailablePipelines();
+        const filtered = Object.fromEntries(
+          Object.entries(PIPELINES).filter(([id]) => available.includes(id))
+        );
+        setAvailablePipelines(filtered);
+      } catch (error) {
+        console.error("Failed to fetch available pipelines:", error);
+        // Fallback to all pipelines
+        setAvailablePipelines(PIPELINES);
+      }
+    };
+
+    fetchAvailablePipelines();
+  }, []);
 
   // Sync with external value changes
   useEffect(() => {
@@ -216,7 +245,7 @@ export function SettingsPanel({
               <SelectValue placeholder="Select a pipeline" />
             </SelectTrigger>
             <SelectContent>
-              {Object.keys(PIPELINES).map(id => (
+              {Object.keys(availablePipelines).map(id => (
                 <SelectItem key={id} value={id}>
                   {id}
                 </SelectItem>
@@ -584,6 +613,19 @@ export function SettingsPanel({
                   </Select>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {pipelineId === "comfystream" && (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <h3 className="text-sm font-medium">ComfyStream Configuration</h3>
+              <ComfyStreamSettings
+                workflow={comfystreamWorkflow}
+                onWorkflowChange={onComfystreamWorkflowChange || (() => {})}
+                isStreaming={isStreaming}
+              />
             </div>
           </div>
         )}

@@ -174,7 +174,10 @@ class KreaRealtimeVideoLoadParams(PipelineLoadParams):
 class ComfyStreamLoadParams(PipelineLoadParams):
     """Load parameters for ComfyStream pipeline."""
 
-    cwd: str = Field(..., description="ComfyUI workspace directory path")
+    cwd: str | None = Field(
+        default=None,
+        description="ComfyUI workspace directory path (optional - will auto-detect if not provided)",
+    )
     workflow: dict | str = Field(
         ..., description="Workflow dict or path to workflow JSON file"
     )
@@ -287,3 +290,20 @@ class NodeUpdatesResponse(BaseModel):
 
     success: bool = Field(..., description="Whether the update was successful")
     message: str | None = Field(default=None, description="Optional message")
+
+
+class WorkflowCapabilities(BaseModel):
+    """I/O capabilities for each modality."""
+
+    input: bool = Field(..., description="Whether this modality accepts input")
+    output: bool = Field(..., description="Whether this modality produces output")
+
+
+class ComfyStreamStateResponse(BaseModel):
+    """Response for ComfyStream pipeline state."""
+
+    cwd: str = Field(..., description="ComfyUI workspace directory path")
+    current_workflow: dict = Field(..., description="Currently loaded workflow")
+    workflow_capabilities: dict[str, WorkflowCapabilities] | None = Field(
+        default=None, description="Workflow I/O capabilities by modality"
+    )

@@ -61,6 +61,37 @@ This will build the frontend files which will be served by the Scope server.
 uv run build
 ```
 
+#### Optional: ComfyStream Support
+
+Scope includes optional ComfyStream integration for running ComfyUI workflows as real-time streaming pipelines.
+
+**Prerequisites:**
+- ComfyUI must be already installed (use `comfy install` or your preferred method)
+```
+python -m ensurepip --upgrade
+uv pip install comfy-cli
+comfy tracking disable
+comfy --skip-prompt install --nvidia
+```
+- Or set `COMFYUI_WORKSPACE` to point to your existing ComfyUI installation
+
+**To install ComfyStream support:**
+
+```bash
+# Run setup to configure ComfyStream (auto-detects ComfyUI)
+uv run setup-comfystream
+
+# Or specify workspace explicitly:
+uv run setup-comfystream --workspace /path/to/ComfyUI
+```
+
+This will:
+- Detect your existing ComfyUI installation
+- Clone comfystream to `ComfyUI/custom_nodes/comfystream` (if not present)
+- Install ComfyStream in Scope's venv as an editable package
+
+The ComfyStream pipeline will then appear in the UI pipeline selector. See [ComfyStream Setup Documentation](./COMFYSTREAM_SETUP.md) for more details.
+
 #### Run
 
 > [!IMPORTANT]

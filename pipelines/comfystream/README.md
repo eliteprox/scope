@@ -150,6 +150,53 @@ Request body:
 }
 ```
 
+### Get Current Pipeline State
+
+```bash
+GET /api/v1/comfystream/state
+```
+
+Returns the current state of the loaded ComfyStream pipeline:
+
+Response:
+```json
+{
+  "cwd": "/path/to/ComfyUI",
+  "current_workflow": {
+    "1": {
+      "inputs": {},
+      "class_type": "PrimaryInputLoadImage"
+    },
+    "2": {
+      "inputs": {
+        "images": ["1", 0]
+      },
+      "class_type": "PreviewImage"
+    }
+  },
+  "workflow_capabilities": {
+    "video": {
+      "input": true,
+      "output": true
+    },
+    "audio": {
+      "input": false,
+      "output": false
+    },
+    "text": {
+      "input": false,
+      "output": false
+    }
+  }
+}
+```
+
+This endpoint is useful for:
+- Restoring UI state after page reload
+- Verifying the current workflow configuration
+- Checking workflow I/O capabilities
+- Debugging workflow issues
+
 ## Parameter Updates via WebRTC Data Channel
 
 Once the pipeline is loaded and streaming, you can update parameters via the WebRTC data channel:

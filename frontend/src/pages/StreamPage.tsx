@@ -299,6 +299,12 @@ export function StreamPage() {
     // Note: This setting requires pipeline reload, so we don't send parameter update here
   };
 
+  const handleComfystreamWorkflowChange = (
+    workflow: Record<string, unknown>
+  ) => {
+    updateSettings({ comfystreamWorkflow: workflow });
+  };
+
   const handleResetCache = () => {
     // Send reset cache command to backend
     sendParameterUpdate({
@@ -486,6 +492,21 @@ export function StreamPage() {
         };
         console.log(
           `Loading with resolution: ${resolution.width}x${resolution.height}, seed: ${loadParams.seed}, quantization: ${loadParams.quantization}`
+        );
+      } else if (pipelineIdToUse === "comfystream") {
+        if (!settings.comfystreamWorkflow) {
+          console.error(
+            "Cannot load comfystream pipeline: no workflow selected"
+          );
+          return false;
+        }
+        loadParams = {
+          workflow: settings.comfystreamWorkflow,
+          height: resolution?.height || 512,
+          width: resolution?.width || 512,
+        };
+        console.log(
+          `Loading comfystream with workflow and resolution: ${loadParams.width}x${loadParams.height}`
         );
       }
 
@@ -776,6 +797,8 @@ export function StreamPage() {
             }
             onQuantizationChange={handleQuantizationChange}
             onResetCache={handleResetCache}
+            comfystreamWorkflow={settings.comfystreamWorkflow || null}
+            onComfystreamWorkflowChange={handleComfystreamWorkflowChange}
           />
         </div>
       </div>

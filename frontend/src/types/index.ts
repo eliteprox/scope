@@ -3,7 +3,8 @@ export type PipelineId =
   | "passthrough"
   | "vod"
   | "longlive"
-  | "krea-realtime-video";
+  | "krea-realtime-video"
+  | "comfystream";
 
 export interface SystemMetrics {
   cpu: number;
@@ -36,6 +37,7 @@ export interface SettingsState {
   manageCache?: boolean;
   quantization?: "fp8_e4m3fn" | null;
   paused?: boolean;
+  comfystreamWorkflow?: Record<string, unknown> | null;
 }
 
 export type PipelineCategory = "video-input" | "no-video-input";

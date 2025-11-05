@@ -50,12 +50,12 @@ dependencies = [
     "torchcodec>=0.7.0",
     "torchao==0.13.0",
     "kernels>=0.10.4",
-    "comfystream @ git+https://github.com/livepeer/comfystream.git@2cdea1046231895b4f5f48a1f8a95d4a1e0a657c",
 ]
 
 [project.scripts]
 daydream-scope = "app:main"
 build = "build:main"
+setup-comfystream = "setup_comfystream:main"
 
 [project.urls]
 Homepage = "https://github.com/daydreamlive/scope"
@@ -64,6 +64,7 @@ Issues = "https://github.com/daydreamlive/scope/issues"
 
 [tool.uv.extra-build-dependencies]
 flash-attn = [{ requirement = "torch", match-runtime = true, marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+sageattention = ["torch"]
 
 [tool.uv.extra-build-variables]
 flash-attn = { FLASH_ATTENTION_SKIP_CUDA_BUILD = "TRUE" }

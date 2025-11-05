@@ -46,12 +46,21 @@ export interface KreaRealtimeVideoLoadParams extends PipelineLoadParams {
   quantization?: "fp8_e4m3fn" | null;
 }
 
+export interface ComfyStreamLoadParams extends PipelineLoadParams {
+  cwd?: string; // Optional - auto-detected on backend
+  workflow: Record<string, unknown> | string;
+  height?: number;
+  width?: number;
+  comfyui_log_level?: number;
+}
+
 export interface PipelineLoadRequest {
   pipeline_id?: string;
   load_params?:
     | PassthroughLoadParams
     | LongLiveLoadParams
     | KreaRealtimeVideoLoadParams
+    | ComfyStreamLoadParams
     | null;
 }
 
@@ -181,3 +190,172 @@ export const getHardwareInfo = async (): Promise<HardwareInfoResponse> => {
   const result = await response.json();
   return result;
 };
+
+// Pipeline availability API
+
+export const getAvailablePipelines = async (): Promise<string[]> => {
+  const response = await fetch("/api/v1/pipelines/available", {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `Get available pipelines failed: ${response.status} ${response.statusText}: ${errorText}`
+    );
+  }
+
+  const result = await response.json();
+  return result.pipelines;
+};
+
+// ComfyStream-specific API
+
+export interface WorkflowMetadata {
+  id: string;
+  name: string;
+  description?: string;
+  author?: string;
+  tags?: string[];
+}
+
+export interface WorkflowListResponse {
+  workflows: WorkflowMetadata[];
+}
+
+export interface WorkflowResponse {
+  id: string;
+  workflow: Record<string, unknown>;
+  metadata?: WorkflowMetadata;
+}
+
+export interface NodeInputMetadata {
+  value?: string | number | number[] | string[];
+  type: string;
+  min?: number;
+  max?: number;
+  widget?: string;
+  required?: boolean;
+}
+
+export interface NodeMetadata {
+  class_type: string;
+  inputs: Record<string, NodeInputMetadata>;
+}
+
+export interface NodesInfoResponse {
+  nodes: Record<string, Record<string, NodeMetadata>>;
+}
+
+export interface NodeUpdatesRequest {
+  node_updates: Record<string, Record<string, string | number | boolean>>;
+}
+
+export interface NodeUpdatesResponse {
+  success: boolean;
+  message?: string;
+}
+
+export const getComfyStreamWorkflows =
+  async (): Promise<WorkflowListResponse> => {
+    const response = await fetch("/api/v1/comfystream/workflows", {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(
+        `Failed to fetch workflows: ${response.status} ${response.statusText}: ${errorText}`
+      );
+    }
+
+    const result = await response.json();
+    return result;
+  };
+
+export const getComfyStreamWorkflow = async (
+  workflowId: string
+): Promise<WorkflowResponse> => {
+  const response = await fetch(`/api/v1/comfystream/workflows/${workflowId}`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `Failed to fetch workflow: ${response.status} ${response.statusText}: ${errorText}`
+    );
+  }
+
+  const result = await response.json();
+  return result;
+};
+
+export const getComfyStreamNodes = async (): Promise<NodesInfoResponse> => {
+  const response = await fetch("/api/v1/comfystream/nodes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `Failed to fetch nodes: ${response.status} ${response.statusText}: ${errorText}`
+    );
+  }
+
+  const result = await response.json();
+  return result;
+};
+
+export const updateComfyStreamNodes = async (
+  nodeUpdates: Record<string, Record<string, string | number | boolean>>
+): Promise<NodeUpdatesResponse> => {
+  const response = await fetch("/api/v1/comfystream/update-nodes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ node_updates: nodeUpdates }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `Failed to update nodes: ${response.status} ${response.statusText}: ${errorText}`
+    );
+  }
+
+  const result = await response.json();
+  return result;
+};
+
+export interface WorkflowCapabilitiesInfo {
+  input: boolean;
+  output: boolean;
+}
+
+export interface ComfyStreamStateResponse {
+  cwd: string;
+  current_workflow: Record<string, unknown>;
+  workflow_capabilities?: Record<string, WorkflowCapabilitiesInfo>;
+}
+
+export const getComfyStreamState =
+  async (): Promise<ComfyStreamStateResponse> => {
+    const response = await fetch("/api/v1/comfystream/state", {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(
+        `Failed to fetch ComfyStream state: ${response.status} ${response.statusText}: ${errorText}`
+      );
+    }
+
+    const result = await response.json();
+    return result;
+  };

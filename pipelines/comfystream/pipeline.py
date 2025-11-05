@@ -3,7 +3,9 @@
 import asyncio
 import json
 import logging
+import os
 import threading
+from fractions import Fraction
 from typing import Any
 
 import av
@@ -97,12 +99,28 @@ class ComfyStreamScopePipeline(Pipeline):
         self.async_loop = AsyncioEventLoopThread()
         self.async_loop.start()
 
-        # Initialize comfystream pipeline
+        # Change to ComfyUI workspace and keep it there
+        # This is critical for ComfyUI to discover custom_nodes properly
+        # Following the same approach as server_manager.py in comfystream
+        original_cwd = os.getcwd()
+        logger.info(f"Original working directory: {original_cwd}")
+        logger.info(f"Changing to ComfyUI workspace: {cwd}")
+
+        os.chdir(cwd)
+        logger.info(f"Working directory changed to: {os.getcwd()}")
+        logger.info("Keeping CWD in ComfyUI workspace for custom_nodes discovery")
+
+        # Initialize comfystream pipeline (ComfyUI will now find custom_nodes)
         self.comfy_pipeline = ComfyStreamPipeline(
             width=width,
             height=height,
             cwd=cwd,
             comfyui_inference_log_level=comfyui_log_level,
+        )
+
+        logger.info(
+            f"ComfyStream pipeline initialized with workflow from {cwd}, "
+            f"resolution: {width}x{height}"
         )
 
         # Set initial workflow
@@ -113,11 +131,6 @@ class ComfyStreamScopePipeline(Pipeline):
         self._warmup_in_progress = False
         self._runner_active = False
         self.current_workflow = self.workflow.copy()
-
-        logger.info(
-            f"ComfyStream pipeline initialized with workflow from {cwd}, "
-            f"resolution: {width}x{height}"
-        )
 
     def prepare(self, should_prepare: bool = False, **kwargs) -> Requirements | None:
         """Prepare the pipeline and handle parameter updates.
@@ -274,6 +287,8 @@ class ComfyStreamScopePipeline(Pipeline):
                         av_frame = av.VideoFrame.from_ndarray(
                             (frame_np * 255).astype(np.uint8), format="rgb24"
                         )
+                        # Set time_base to avoid AttributeError in comfystream (1/30 = 30fps)
+                        av_frame.time_base = Fraction(1, 30)
 
                         # Put frame into comfystream pipeline
                         self.async_loop.run_async(
@@ -289,6 +304,8 @@ class ComfyStreamScopePipeline(Pipeline):
                     for i in range(input.shape[0]):
                         frame_np = input[i].cpu().numpy().astype(np.uint8)
                         av_frame = av.VideoFrame.from_ndarray(frame_np, format="rgb24")
+                        # Set time_base to avoid AttributeError in comfystream
+                        av_frame.time_base = Fraction(1, 30)
                         self.async_loop.run_async(
                             self.comfy_pipeline.put_video_frame(av_frame)
                         )

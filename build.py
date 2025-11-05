@@ -67,6 +67,7 @@ def main() -> None:
         sys.exit(1)
 
     print("✅ Frontend build completed successfully")
+    print("✅ Build completed successfully")
 
 
 if __name__ == "__main__":

@@ -24,12 +24,16 @@ from download_models import download_models
 from lib.models_config import get_models_dir, models_are_downloaded
 from lib.pipeline_manager import PipelineManager
 from lib.schema import (
+    ComfyStreamStateResponse,
     HardwareInfoResponse,
     HealthResponse,
+    NodeUpdatesRequest,
+    NodeUpdatesResponse,
     PipelineLoadRequest,
     PipelineStatusResponse,
     WebRTCOfferRequest,
     WebRTCOfferResponse,
+    WorkflowCapabilities,
 )
 from lib.webrtc import WebRTCManager
 
@@ -56,6 +60,13 @@ logging.getLogger("asyncio").addFilter(stun_filter)
 logging.getLogger("app").setLevel(logging.INFO)
 logging.getLogger("lib").setLevel(logging.INFO)
 logging.getLogger("pipelines").setLevel(logging.INFO)
+
+# Add ComfyStream timeout filter if comfystream is available
+try:
+    from comfystream.exceptions import ComfyStreamTimeoutFilter
+    logging.getLogger("comfy.cmd.execution").addFilter(ComfyStreamTimeoutFilter())
+except ImportError:
+    pass  # ComfyStream not installed
 
 # Enable verbose logging for specific libraries when needed
 if os.getenv("VERBOSE_LOGGING"):
@@ -273,6 +284,19 @@ async def get_pipeline_status(
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
+@app.get("/api/v1/pipelines/available")
+async def get_available_pipelines_endpoint():
+    """Get list of available pipeline IDs."""
+    try:
+        from lib.pipeline_availability import get_available_pipelines
+
+        pipelines = get_available_pipelines()
+        return {"pipelines": pipelines}
+    except Exception as e:
+        logger.error(f"Error getting available pipelines: {e}")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
 @app.post("/api/v1/webrtc/offer", response_model=WebRTCOfferResponse)
 async def handle_webrtc_offer(
     request: WebRTCOfferRequest,
@@ -390,6 +414,7 @@ async def get_comfystream_workflows():
 async def get_comfystream_workflow(workflow_id: str):
     """Get a specific workflow from comfy-workflows-api."""
     import httpx
+    import json
 
     try:
         async with httpx.AsyncClient() as client:
@@ -401,6 +426,11 @@ async def get_comfystream_workflow(workflow_id: str):
 
             from lib.schema import WorkflowMetadata, WorkflowResponse
 
+            # Parse the 'prompts' field which contains the workflow JSON as a string
+            workflow_json = workflow_data.get("prompts")
+            if isinstance(workflow_json, str):
+                workflow_json = json.loads(workflow_json)
+
             metadata = None
             if "metadata" in workflow_data:
                 metadata = WorkflowMetadata(
@@ -410,10 +440,19 @@ async def get_comfystream_workflow(workflow_id: str):
                     author=workflow_data["metadata"].get("author"),
                     tags=workflow_data["metadata"].get("tags", []),
                 )
+            else:
+                # Create metadata from top-level fields
+                metadata = WorkflowMetadata(
+                    id=workflow_id,
+                    name=workflow_data.get("name", "Unnamed Workflow"),
+                    description=None,
+                    author=workflow_data.get("author"),
+                    tags=workflow_data.get("tags", []),
+                )
 
             return WorkflowResponse(
                 id=workflow_id,
-                workflow=workflow_data.get("workflow", workflow_data),
+                workflow=workflow_json,
                 metadata=metadata,
             )
     except Exception as e:
@@ -476,11 +515,10 @@ async def get_comfystream_nodes(
 
 @app.post("/api/v1/comfystream/update-nodes")
 async def update_comfystream_nodes(
-    request: "NodeUpdatesRequest",
+    request: NodeUpdatesRequest,
     pipeline_manager: PipelineManager = Depends(get_pipeline_manager),
 ):
     """Update node parameters in the currently loaded ComfyStream pipeline."""
-    from lib.schema import NodeUpdatesRequest, NodeUpdatesResponse
 
     try:
         if not pipeline_manager.is_loaded():
@@ -506,6 +544,51 @@ async def update_comfystream_nodes(
         raise
     except Exception as e:
         logger.error(f"Error updating nodes: {e}")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@app.get("/api/v1/comfystream/state", response_model=ComfyStreamStateResponse)
+async def get_comfystream_state(
+    pipeline_manager: PipelineManager = Depends(get_pipeline_manager),
+):
+    """Get current ComfyStream pipeline state including cwd and workflow."""
+    try:
+        if not pipeline_manager.is_loaded():
+            raise HTTPException(
+                status_code=400, detail="No pipeline loaded. Load a pipeline first."
+            )
+
+        if pipeline_manager.pipeline_id != "comfystream":
+            raise HTTPException(
+                status_code=400,
+                detail=f"Current pipeline is {pipeline_manager.pipeline_id}, not comfystream",
+            )
+
+        pipeline = pipeline_manager.get_pipeline()
+
+        # Get workflow capabilities
+        capabilities = None
+        try:
+            caps = pipeline.comfy_pipeline.get_workflow_io_capabilities()
+            # Convert to Pydantic models
+            capabilities = {
+                modality: WorkflowCapabilities(
+                    input=cap.get("input", False), output=cap.get("output", False)
+                )
+                for modality, cap in caps.items()
+            }
+        except Exception as e:
+            logger.warning(f"Could not get workflow capabilities: {e}")
+
+        return ComfyStreamStateResponse(
+            cwd=pipeline.cwd,
+            current_workflow=pipeline.current_workflow,
+            workflow_capabilities=capabilities,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error getting ComfyStream state: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 

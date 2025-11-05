@@ -370,17 +370,35 @@ class PipelineManager:
             return pipeline
 
         elif pipeline_id == "comfystream":
-            from pipelines.comfystream.pipeline import ComfyStreamScopePipeline
+            # Try to import ComfyStream
+            try:
+                from lib.comfystream_installer import detect_comfyui_workspace
+                from pipelines.comfystream.pipeline import ComfyStreamScopePipeline
+            except ImportError as e:
+                raise ValueError(
+                    "ComfyStream not installed. Run: uv run setup-comfystream"
+                ) from e
 
             # Extract parameters
             if not load_params:
                 raise ValueError(
-                    "comfystream pipeline requires load_params with 'cwd' and 'workflow'"
+                    "comfystream pipeline requires load_params with 'workflow'"
                 )
 
+            # Detect ComfyUI workspace
             cwd = load_params.get("cwd")
             if not cwd:
-                raise ValueError("comfystream pipeline requires 'cwd' parameter")
+                logger.info("ComfyUI workspace not provided, auto-detecting...")
+                workspace = detect_comfyui_workspace()
+                if not workspace:
+                    raise ValueError(
+                        "ComfyUI workspace not found. Set COMFYUI_WORKSPACE environment "
+                        "variable or run: uv run setup-comfystream"
+                    )
+                cwd = str(workspace)
+                logger.info(f"Auto-detected ComfyUI workspace: {cwd}")
+            else:
+                logger.info(f"Using provided ComfyUI workspace: {cwd}")
 
             workflow = load_params.get("workflow") or load_params.get("workflow_path")
             if not workflow:
@@ -392,6 +410,7 @@ class PipelineManager:
             width = load_params.get("width", 512)
             comfyui_log_level = load_params.get("comfyui_log_level")
 
+            # Use direct pipeline with CWD management
             pipeline = ComfyStreamScopePipeline(
                 cwd=cwd,
                 workflow=workflow,
@@ -401,7 +420,7 @@ class PipelineManager:
                 dtype=torch.bfloat16,
                 comfyui_log_level=comfyui_log_level,
             )
-            logger.info("ComfyStream pipeline initialized")
+            logger.info(f"ComfyStream pipeline initialized with workspace: {cwd}")
             return pipeline
 
         else:

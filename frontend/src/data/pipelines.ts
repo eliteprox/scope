@@ -62,6 +62,18 @@ export const PIPELINES: Record<string, PipelineInfo> = {
     category: "video-input",
     requiresModels: false,
   },
+  comfystream: {
+    name: "ComfyStream",
+    projectUrl: "https://github.com/livepeer/comfystream",
+    about:
+      "Run any ComfyUI workflow as a real-time streaming pipeline. Supports both video-to-video and text-to-video workflows with dynamic parameter updates.",
+    category: "video-input",
+    defaultPrompt: "A photorealistic image",
+    estimatedVram: 16,
+    requiresModels: true,
+    defaultTemporalInterpolationMethod: "linear",
+    defaultTemporalInterpolationSteps: 0,
+  },
   // vod: {
   //   name: "VOD",
   //   about:
@@ -69,3 +81,21 @@ export const PIPELINES: Record<string, PipelineInfo> = {
   //   category: "no-video-input",
   // },
 };
+
+/**
+ * Get filtered pipelines based on backend availability
+ */
+export async function getFilteredPipelines(): Promise<Record<string, PipelineInfo>> {
+  const { getAvailablePipelines } = await import("../lib/api");
+
+  try {
+    const available = await getAvailablePipelines();
+    return Object.fromEntries(
+      Object.entries(PIPELINES).filter(([id]) => available.includes(id))
+    );
+  } catch (error) {
+    console.error("Failed to fetch available pipelines, using all:", error);
+    // Fallback to all pipelines if API fails
+    return PIPELINES;
+  }
+}
