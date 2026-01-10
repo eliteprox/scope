@@ -139,6 +139,16 @@ def _register_pipelines():
         ),
     ]
 
+    # Optional comfystream pipeline (only if dependency is installed)
+    try:
+        import comfystream  # noqa: F401
+
+        pipeline_configs.append(
+            ("comfystream", ".comfystream.pipeline", "ComfyStreamPipeline")
+        )
+    except ImportError:
+        logger.debug("comfystream not installed; skipping comfystream pipeline.")
+
     # Try to import and register each pipeline
     for pipeline_name, module_path, class_name in pipeline_configs:
         # Try to import the pipeline first to get its config

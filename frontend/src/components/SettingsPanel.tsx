@@ -35,8 +35,11 @@ import type {
   InputMode,
   PipelineInfo,
   VaeType,
+  ComfyWorkflowApiItem,
+  ComfyWorkflowGraph,
 } from "../types";
 import { LoRAManager } from "./LoRAManager";
+import { ComfyWorkflowEditor } from "./ComfyWorkflowEditor";
 
 // Minimum dimension for most pipelines (will be overridden by pipeline-specific minDimension from schema)
 const DEFAULT_MIN_DIMENSION = 1;
@@ -95,6 +98,21 @@ interface SettingsPanelProps {
   onVaeTypeChange?: (vaeType: VaeType) => void;
   // Available VAE types from backend registry
   vaeTypes?: string[];
+  // Comfy workflows (comfystream)
+  comfyWorkflows?: ComfyWorkflowApiItem[];
+  comfyWorkflowsLoading?: boolean;
+  comfyWorkflowsError?: string | null;
+  comfyWorkflowId?: string;
+  comfyWorkflowName?: string;
+  comfyWorkflow?: ComfyWorkflowGraph;
+  comfyWorkflowOverrides?: Record<string, unknown>;
+  onComfyWorkflowSelect?: (
+    id: string,
+    workflow: ComfyWorkflowGraph,
+    name: string
+  ) => void;
+  onComfyWorkflowOverridesChange?: (overrides: Record<string, unknown>) => void;
+  onRefreshComfyWorkflows?: () => void;
 }
 
 export function SettingsPanel({
@@ -139,6 +157,16 @@ export function SettingsPanel({
   vaeType = "wan",
   onVaeTypeChange,
   vaeTypes,
+  comfyWorkflows,
+  comfyWorkflowsLoading = false,
+  comfyWorkflowsError,
+  comfyWorkflowId,
+  comfyWorkflowName,
+  comfyWorkflow,
+  comfyWorkflowOverrides,
+  onComfyWorkflowSelect,
+  onComfyWorkflowOverridesChange,
+  onRefreshComfyWorkflows,
 }: SettingsPanelProps) {
   // Local slider state management hooks
   const noiseScaleSlider = useLocalSliderValue(noiseScale, onNoiseScaleChange);
@@ -352,6 +380,25 @@ export function SettingsPanel({
               </div>
             </CardContent>
           </Card>
+        )}
+
+        {pipelineId === "comfystream" && (
+          <ComfyWorkflowEditor
+            workflows={comfyWorkflows || []}
+            isLoading={comfyWorkflowsLoading}
+            error={comfyWorkflowsError}
+            selectedWorkflowId={comfyWorkflowId}
+            selectedWorkflow={comfyWorkflow}
+            selectedWorkflowName={comfyWorkflowName}
+            overrides={comfyWorkflowOverrides}
+            onSelectWorkflow={(id, workflow, name) =>
+              onComfyWorkflowSelect?.(id, workflow, name)
+            }
+            onOverridesChange={
+              onComfyWorkflowOverridesChange || (() => {})
+            }
+            onRefresh={onRefreshComfyWorkflows}
+          />
         )}
 
         {/* VACE Toggle */}

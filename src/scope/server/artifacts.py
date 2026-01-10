@@ -23,3 +23,18 @@ class HuggingfaceRepoArtifact(Artifact):
 
     repo_id: str
     files: list[str]
+
+
+class DirectDownloadArtifact(Artifact):
+    """
+    Represents a direct HTTP download.
+
+    Attributes:
+        url: Direct download URL.
+        dest_path: Destination path relative to workspace root (e.g., "models/checkpoints/foo.safetensors").
+        extra_files: Optional additional files to download alongside the main file.
+    """
+
+    url: str
+    dest_path: str
+    extra_files: list[dict[str, str]] | None = None

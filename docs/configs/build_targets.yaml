@@ -1,0 +1,19 @@
+# build_targets.yaml
+# Maps node names to their build scripts and config files.
+# Paths are relative to ComfyUI workspace (~/ComfyUI by default)
+# The setup script will resolve these paths based on COMFYUI_WORKSPACE
+
+streamdiffusion:
+  # All paths are resolved relative to ComfyUI workspace
+  script: custom_nodes/ComfyUI-StreamDiffusion/scripts/build_tensorrt_engines.py
+  configs:
+    - custom_nodes/ComfyUI-StreamDiffusion/configs/sd15_singlecontrol.yaml
+    - custom_nodes/ComfyUI-StreamDiffusion/configs/sdturbo_multicontrol.yaml
+  folder: custom_nodes/ComfyUI-StreamDiffusion/scripts
+
+# Example for another node:
+# depthanything:
+#   script: custom_nodes/ComfyUI-DepthAnything/scripts/build_depthanything_engine.py
+#   configs:
+#     - custom_nodes/ComfyUI-DepthAnything/configs/depthanything.yaml
+#   folder: custom_nodes/ComfyUI-DepthAnything/scripts

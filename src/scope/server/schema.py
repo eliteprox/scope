@@ -453,3 +453,10 @@ class AssetsResponse(BaseModel):
     """Response containing all discoverable asset files."""
 
     assets: list[AssetFileInfo]
+
+
+class ComfyImageUploadResponse(BaseModel):
+    """Response for an uploaded image copied into the ComfyUI input folder."""
+
+    filename: str
+    path: str

@@ -1,4 +1,8 @@
-import type { IceServersResponse, ModelStatusResponse } from "../types";
+import type {
+  IceServersResponse,
+  ModelStatusResponse,
+  ComfyWorkflowApiItem,
+} from "../types";
 
 export interface PromptItem {
   text: string;
@@ -344,6 +348,65 @@ export const getAssetUrl = (assetPath: string): string => {
   // Fallback: just use the filename
   const filename = pathParts[pathParts.length - 1];
   return `/api/v1/assets/${encodeURIComponent(filename)}`;
+};
+
+export const uploadComfyImage = async (
+  file: File
+): Promise<{ filename: string; path: string }> => {
+  const fileContent = await file.arrayBuffer();
+  const filename = encodeURIComponent(file.name);
+
+  const response = await fetch(
+    `/api/v1/comfy/upload-image?filename=${filename}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/octet-stream",
+      },
+      body: fileContent,
+    }
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `Upload Comfy image failed: ${response.status} ${response.statusText}: ${errorText}`
+    );
+  }
+
+  return (await response.json()) as { filename: string; path: string };
+};
+
+// Comfy workflows (public comfy-workflows-api)
+const COMFY_WORKFLOWS_API = "https://eliteencoder.net:8088/workflows";
+
+export const getComfyWorkflows = async (): Promise<ComfyWorkflowApiItem[]> => {
+  const tryFetch = async (url: string) => {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(
+        `Get comfy workflows failed: ${response.status} ${response.statusText}: ${errorText}`
+      );
+    }
+    return (await response.json()) as ComfyWorkflowApiItem[];
+  };
+
+  try {
+    return await tryFetch(COMFY_WORKFLOWS_API);
+  } catch (error) {
+    // Fallback to HTTP if TLS fails (common in some local setups)
+    if (
+      error instanceof Error &&
+      /SSL|TLS|certificate/i.test(error.message ?? "")
+    ) {
+      return await tryFetch(COMFY_WORKFLOWS_API.replace("https://", "http://"));
+    }
+    throw error;
+  }
 };
 
 // Pipeline schema types - matches output of get_schema_with_metadata()

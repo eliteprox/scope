@@ -148,6 +148,7 @@ export function useStreamState() {
     paused: false,
     loraMergeStrategy: "permanent_merge",
     inputMode: initialDefaults.inputMode,
+    comfyWorkflowOverrides: {},
   });
 
   const [promptData, setPromptData] = useState<PromptData>({

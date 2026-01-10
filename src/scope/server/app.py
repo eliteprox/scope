@@ -44,6 +44,7 @@ from .pipeline_manager import PipelineManager
 from .schema import (
     AssetFileInfo,
     AssetsResponse,
+    ComfyImageUploadResponse,
     HardwareInfoResponse,
     HealthResponse,
     IceCandidateRequest,
@@ -648,6 +649,62 @@ async def upload_asset(request: Request, filename: str = Query(...)):
         raise
     except Exception as e:  # pragma: no cover - defensive logging
         logger.error(f"upload_asset: Error uploading asset file: {e}")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@app.post(
+    "/api/v1/comfy/upload-image",
+    response_model=ComfyImageUploadResponse,
+    summary="Upload an image into the ComfyUI input folder",
+)
+async def upload_comfy_image(
+    request: Request,
+    filename: str = Query(..., description="Filename to save in the ComfyUI input folder"),
+    comfyui_workspace: str | None = Query(
+        None,
+        description="Optional ComfyUI workspace path. Defaults to ~/ComfyUI.",
+    ),
+):
+    """
+    Upload an image into the ComfyUI workspace `input` directory.
+
+    The returned filename can be used directly in Comfy LoadImage nodes without a full path.
+    """
+    try:
+        allowed_extensions = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+        file_extension = Path(filename).suffix.lower()
+        if file_extension not in allowed_extensions:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid file type. Allowed types: {', '.join(sorted(allowed_extensions))}",
+            )
+
+        workspace = (
+            Path(comfyui_workspace).expanduser()
+            if comfyui_workspace
+            else Path.home() / "ComfyUI"
+        )
+        input_dir = workspace / "input"
+        input_dir.mkdir(parents=True, exist_ok=True)
+
+        content = await request.body()
+
+        max_size = 50 * 1024 * 1024  # 50MB
+        if len(content) > max_size:
+            raise HTTPException(
+                status_code=400,
+                detail=f"File size exceeds maximum of {max_size / (1024 * 1024):.0f}MB",
+            )
+
+        dest_path = input_dir / filename
+        dest_path.write_bytes(content)
+
+        logger.info(f"upload_comfy_image: saved {dest_path}")
+        return ComfyImageUploadResponse(filename=dest_path.name, path=str(dest_path))
+    except HTTPException:
+        raise
+    except Exception as e:  # pragma: no cover - defensive logging
+        logger.error(f"upload_comfy_image: Error uploading comfy image: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 

@@ -665,6 +665,24 @@ class PipelineManager:
             logger.info("MemFlow pipeline initialized")
             return pipeline
 
+        elif pipeline_id == "comfystream":
+            from scope.core.pipelines import ComfyStreamPipeline
+
+            load_params = load_params or {}
+            comfyui_workspace = load_params.get("comfyui_workspace")
+            workflow = load_params.get("workflow")
+            height = load_params.get("height", 512)
+            width = load_params.get("width", 512)
+
+            pipeline = ComfyStreamPipeline(
+                comfyui_workspace=comfyui_workspace,
+                workflow=workflow,
+                height=height,
+                width=width,
+            )
+            logger.info("ComfyStream pipeline initialized")
+            return pipeline
+
         else:
             raise ValueError(f"Invalid pipeline ID: {pipeline_id}")
 

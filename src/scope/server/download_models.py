@@ -13,7 +13,7 @@ from pathlib import Path
 
 import httpx
 
-from .artifacts import Artifact, HuggingfaceRepoArtifact
+from .artifacts import Artifact, DirectDownloadArtifact, HuggingfaceRepoArtifact
 from .download_progress_manager import download_progress_manager
 from .models_config import ensure_models_dir
 
@@ -321,8 +321,33 @@ def download_artifact(artifact: Artifact, models_root: Path, pipeline_id: str) -
     """
     if isinstance(artifact, HuggingfaceRepoArtifact):
         download_hf_artifact(artifact, models_root, pipeline_id)
+    elif isinstance(artifact, DirectDownloadArtifact):
+        download_direct_artifact(artifact, models_root)
     else:
         raise ValueError(f"Unsupported artifact type: {type(artifact)}")
+
+
+def download_direct_artifact(artifact: DirectDownloadArtifact, models_root: Path) -> None:
+    """
+    Download a direct HTTP artifact to the models directory.
+    """
+    dest = Path(artifact.dest_path)
+    dest_path = dest if dest.is_absolute() else models_root / dest
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+
+    logger.info(f"Downloading direct artifact to: {dest_path}")
+    http_get(url=artifact.url, dest_path=dest_path, expected_size=None)
+
+    for extra in artifact.extra_files or []:
+        extra_dest_raw = Path(extra["dest_path"])
+        extra_dest = (
+            extra_dest_raw
+            if extra_dest_raw.is_absolute()
+            else models_root / extra_dest_raw
+        )
+        extra_dest.parent.mkdir(parents=True, exist_ok=True)
+        logger.info(f"Downloading extra file for direct artifact: {extra_dest}")
+        http_get(url=extra["url"], dest_path=extra_dest, expected_size=None)
 
 
 def download_hf_artifact(

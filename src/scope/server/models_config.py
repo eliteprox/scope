@@ -112,11 +112,30 @@ def get_required_model_files(pipeline_id: str | None = None) -> list[Path]:
 
     required_files = []
     for artifact in artifacts:
-        local_dir_name = artifact.repo_id.split("/")[-1]
+        # Check artifact type
+        if hasattr(artifact, "repo_id") and hasattr(artifact, "files"):
+            # Handle HuggingfaceRepoArtifact
+            local_dir_name = artifact.repo_id.split("/")[-1]
+            for file in artifact.files:
+                required_files.append(models_dir / local_dir_name / file)
 
-        # Add each file from the artifact's files list
-        for file in artifact.files:
-            required_files.append(models_dir / local_dir_name / file)
+        elif hasattr(artifact, "dest_path"):
+            # Handle DirectDownloadArtifact
+            # Path can be absolute or relative to models_dir
+            dest = Path(artifact.dest_path)
+            if dest.is_absolute():
+                required_files.append(dest)
+            else:
+                required_files.append(models_dir / dest)
+
+            # Also check extra files if any
+            if hasattr(artifact, "extra_files") and artifact.extra_files:
+                for extra in artifact.extra_files:
+                    extra_dest = Path(extra["dest_path"])
+                    if extra_dest.is_absolute():
+                        required_files.append(extra_dest)
+                    else:
+                        required_files.append(models_dir / extra_dest)
 
     return required_files
 

@@ -22,10 +22,12 @@ import type {
   LoraMergeStrategy,
   DownloadProgress,
   VaeType,
+  ComfyWorkflowGraph,
 } from "../types";
 import type { PromptItem, PromptTransition } from "../lib/api";
 import { checkModelStatus, downloadPipelineModels } from "../lib/api";
 import { sendLoRAScaleUpdates } from "../utils/loraHelpers";
+import { useComfyWorkflows } from "../hooks/useComfyWorkflows";
 
 // Delay before resetting video reinitialization flag (ms)
 // This allows useVideoSource to detect the flag change and trigger reinitialization
@@ -63,9 +65,33 @@ function getVaceParams(
   return {};
 }
 
+function applyComfyOverrides(
+  workflow: ComfyWorkflowGraph,
+  overrides?: Record<string, unknown>
+): ComfyWorkflowGraph {
+  const cloned = JSON.parse(JSON.stringify(workflow)) as ComfyWorkflowGraph;
+  if (!overrides) return cloned;
+
+  for (const [key, value] of Object.entries(overrides)) {
+    const [nodeId, ...inputParts] = key.split(".");
+    const inputKey = inputParts.join(".");
+    if (nodeId && inputKey && cloned[nodeId]?.inputs) {
+      cloned[nodeId].inputs[inputKey] = value;
+    }
+  }
+
+  return cloned;
+}
+
 export function StreamPage() {
   // Fetch available pipelines dynamically
   const { pipelines } = usePipelines();
+  const {
+    workflows: comfyWorkflows,
+    isLoading: comfyWorkflowsLoading,
+    error: comfyWorkflowsError,
+    refresh: refreshComfyWorkflows,
+  } = useComfyWorkflows();
 
   // Helper to get default mode for a pipeline
   const getPipelineDefaultMode = (pipelineId: string): InputMode => {
@@ -303,6 +329,10 @@ export function StreamPage() {
       noiseScale: defaults.noiseScale,
       noiseController: defaults.noiseController,
       loras: [], // Clear LoRA controls when switching pipelines
+      comfyWorkflowId: undefined,
+      comfyWorkflow: undefined,
+      comfyWorkflowOverrides: {},
+      comfyWorkflowName: undefined,
     });
   };
 
@@ -524,6 +554,27 @@ export function StreamPage() {
     }
   };
 
+  const handleComfyWorkflowSelect = (
+    id: string,
+    workflow: ComfyWorkflowGraph,
+    name: string
+  ) => {
+    updateSettings({
+      comfyWorkflowId: id,
+      comfyWorkflowName: name,
+      comfyWorkflow: workflow,
+      comfyWorkflowOverrides: {},
+    });
+  };
+
+  const handleComfyWorkflowOverridesChange = (
+    overrides: Record<string, unknown>
+  ) => {
+    updateSettings({
+      comfyWorkflowOverrides: overrides,
+    });
+  };
+
   const handleResetCache = () => {
     // Send reset cache command to backend
     sendParameterUpdate({
@@ -730,7 +781,25 @@ export function StreamPage() {
       const currentPipeline = pipelines?.[pipelineIdToUse];
       let loadParams: Record<string, unknown> | null = null;
 
-      if (resolution) {
+      if (pipelineIdToUse === "comfystream") {
+        if (resolution) {
+          loadParams = {
+            height: resolution.height,
+            width: resolution.width,
+          };
+        }
+
+        if (settings.comfyWorkflow) {
+          const workflowWithOverrides = applyComfyOverrides(
+            settings.comfyWorkflow,
+            settings.comfyWorkflowOverrides
+          );
+          loadParams = {
+            ...(loadParams || {}),
+            workflow: JSON.stringify(workflowWithOverrides),
+          };
+        }
+      } else if (resolution) {
         // Start with common parameters
         loadParams = {
           height: resolution.height,
@@ -1145,6 +1214,18 @@ export function StreamPage() {
             vaeType={settings.vaeType ?? "wan"}
             onVaeTypeChange={handleVaeTypeChange}
             vaeTypes={pipelines?.[settings.pipelineId]?.vaeTypes}
+            comfyWorkflows={comfyWorkflows}
+            comfyWorkflowsLoading={comfyWorkflowsLoading}
+            comfyWorkflowsError={comfyWorkflowsError}
+            comfyWorkflowId={settings.comfyWorkflowId}
+            comfyWorkflowName={settings.comfyWorkflowName}
+            comfyWorkflow={settings.comfyWorkflow}
+            comfyWorkflowOverrides={settings.comfyWorkflowOverrides || {}}
+            onComfyWorkflowSelect={handleComfyWorkflowSelect}
+            onComfyWorkflowOverridesChange={
+              handleComfyWorkflowOverridesChange
+            }
+            onRefreshComfyWorkflows={refreshComfyWorkflows}
           />
         </div>
       </div>

@@ -60,5 +60,10 @@
   // Extension settings
   "ruff.importStrategy": "fromEnvironment",
   "eslint.workingDirectories": ["frontend"],
-  "prettier.requireConfig": true
+  "prettier.requireConfig": true,
+  "python.testing.pytestArgs": [
+    "tests"
+  ],
+  "python.testing.unittestEnabled": false,
+  "python.testing.pytestEnabled": true
 }

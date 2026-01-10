@@ -79,6 +79,11 @@ export interface SettingsState {
   vaceContextScale?: number;
   // VAE type selection
   vaeType?: VaeType;
+  // Comfy workflow selection (comfystream)
+  comfyWorkflowId?: string;
+  comfyWorkflowName?: string;
+  comfyWorkflow?: ComfyWorkflowGraph;
+  comfyWorkflowOverrides?: Record<string, unknown>;
 }
 
 export interface PipelineInfo {
@@ -120,3 +125,25 @@ export interface ModelStatusResponse {
   downloaded: boolean;
   progress: DownloadProgress | null;
 }
+
+// Comfy workflows (fetched from comfy-workflows-api)
+export interface ComfyWorkflowApiItem {
+  id: string;
+  name: string;
+  prompts: string;
+  tags?: string[];
+  createdAt?: number;
+  updatedAt?: number;
+  source?: string;
+}
+
+export interface ComfyWorkflowNode {
+  inputs: Record<string, unknown>;
+  class_type: string;
+  _meta?: {
+    title?: string;
+    description?: string;
+  };
+}
+
+export type ComfyWorkflowGraph = Record<string, ComfyWorkflowNode>;
