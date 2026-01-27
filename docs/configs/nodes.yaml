@@ -19,8 +19,8 @@ nodes:
 
   comfystream:
     name: "ComfyStream"
-    url: "https://github.com/livepeer/comfystream.git"
-    branch: "main"
+    url: "https://github.com/eliteprox/comfystream.git"
+    branch: "scope"
     type: "utility"
 
   comfyui-fasterliveportrait:
