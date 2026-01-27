@@ -674,6 +674,17 @@ class PipelineManager:
             height = load_params.get("height", 512)
             width = load_params.get("width", 512)
 
+            # Log workflow info for debugging
+            workflow_info = (
+                f"workflow={len(workflow)} chars"
+                if workflow
+                else "workflow=None (using default passthrough)"
+            )
+            logger.info(
+                f"ComfyStream loading with: {workflow_info}, "
+                f"height={height}, width={width}"
+            )
+
             pipeline = ComfyStreamPipeline(
                 comfyui_workspace=comfyui_workspace,
                 workflow=workflow,

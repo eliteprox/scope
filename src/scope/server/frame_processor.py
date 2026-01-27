@@ -208,6 +208,11 @@ class FrameProcessor:
 
         try:
             frame = self.output_queue.get_nowait()
+            logger.info(
+                "Got frame from output_queue, qsize=%s shape=%s",
+                self.output_queue.qsize(),
+                frame.shape,
+            )
             # Enqueue frame for async Spout sending (non-blocking)
             if self.spout_sender_enabled and self.spout_sender is not None:
                 try:
@@ -635,6 +640,15 @@ class FrameProcessor:
 
     def process_chunk(self):
         start_time = time.time()
+
+        # Backpressure: if output queue is full or nearly full, wait before processing more
+        # This prevents frame dropping by ensuring we don't produce faster than we can consume
+        output_queue_threshold = max(1, self.output_queue.maxsize - 2)
+        if self.output_queue.qsize() >= output_queue_threshold:
+            # Wait briefly for consumer to drain some frames
+            self.shutdown_event.wait(SLEEP_TIME)
+            return
+
         try:
             # Check if there are new parameters
             new_parameters = self.parameters_queue.get_nowait()
@@ -653,6 +667,15 @@ class FrameProcessor:
 
                 # Merge new parameters with existing ones to preserve any missing keys
                 self.parameters = {**self.parameters, **new_parameters}
+                with self.frame_buffer_lock:
+                    buffer_len = len(self.frame_buffer)
+                logger.info(
+                    "Applied parameter update keys=%s video_mode=%s buffer_len=%s param_q=%s",
+                    list(new_parameters.keys()),
+                    self._video_mode,
+                    buffer_len,
+                    self.parameters_queue.qsize(),
+                )
         except queue.Empty:
             pass
 
@@ -700,6 +723,12 @@ class FrameProcessor:
             with self.frame_buffer_lock:
                 if not self.frame_buffer or len(self.frame_buffer) < current_chunk_size:
                     # Sleep briefly to avoid busy waiting
+                    logger.debug(
+                        "Waiting for frames: have=%s need=%s video_mode=%s",
+                        len(self.frame_buffer),
+                        current_chunk_size,
+                        self._video_mode,
+                    )
                     self.shutdown_event.wait(SLEEP_TIME)
                     return
                 video_input = self.prepare_chunk(current_chunk_size)
@@ -785,11 +814,17 @@ class FrameProcessor:
 
             for frame in output:
                 try:
-                    self.output_queue.put_nowait(frame)
+                    # Use blocking put with timeout to apply backpressure
+                    # This ensures we don't drop frames unnecessarily
+                    self.output_queue.put(frame, block=True, timeout=0.5)
+                    logger.info(
+                        "Put frame into output_queue, qsize=%s shape=%s",
+                        self.output_queue.qsize(),
+                        frame.shape,
+                    )
                 except queue.Full:
-                    logger.warning("Output queue full, dropping processed frame")
-                    # Update FPS calculation based on processing time and frame count
-                    self._calculate_pipeline_fps(start_time, num_frames)
+                    # Only drop if consumer is truly stuck (timeout exceeded)
+                    logger.warning("Output queue full after timeout, dropping processed frame")
                     continue
 
             # Update FPS calculation based on processing time and frame count

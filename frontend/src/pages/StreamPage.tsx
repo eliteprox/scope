@@ -554,7 +554,7 @@ export function StreamPage() {
     }
   };
 
-  const handleComfyWorkflowSelect = (
+  const handleComfyWorkflowSelect = async (
     id: string,
     workflow: ComfyWorkflowGraph,
     name: string
@@ -565,6 +565,18 @@ export function StreamPage() {
       comfyWorkflow: workflow,
       comfyWorkflowOverrides: {},
     });
+
+    // If streaming, reload the pipeline with the new workflow
+    if (isStreaming && settings.pipelineId === "comfystream") {
+      const workflowWithOverrides = applyComfyOverrides(workflow, {});
+      const loadParams: Record<string, unknown> = {
+        height: settings.resolution?.height ?? 512,
+        width: settings.resolution?.width ?? 512,
+        workflow: JSON.stringify(workflowWithOverrides),
+      };
+      console.log("Reloading comfystream with new workflow:", name);
+      await loadPipeline("comfystream", loadParams);
+    }
   };
 
   const handleComfyWorkflowOverridesChange = (
@@ -798,6 +810,16 @@ export function StreamPage() {
             ...(loadParams || {}),
             workflow: JSON.stringify(workflowWithOverrides),
           };
+          console.log(
+            "ComfyStream: Loading with workflow:",
+            settings.comfyWorkflowName,
+            "nodes:",
+            Object.keys(settings.comfyWorkflow).length
+          );
+        } else {
+          console.log(
+            "ComfyStream: No workflow selected, using default passthrough"
+          );
         }
       } else if (resolution) {
         // Start with common parameters

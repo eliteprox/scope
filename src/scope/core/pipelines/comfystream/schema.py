@@ -14,6 +14,9 @@ class ComfyStreamConfig(BasePipelineConfig):
     pipeline_description: ClassVar[str] = "ComfyUI workflow-based video processing"
     requires_models: ClassVar[bool] = True
 
+    # ComfyStream uses ComfyUI workflows, not text prompts
+    supports_prompts: ClassVar[bool] = False
+
     # Model artifacts
     artifacts: ClassVar[list] = COMFYSTREAM_ARTIFACTS
 

@@ -131,6 +131,10 @@ class VideoProcessingTrack(MediaStreamTrack):
                     # When video is not paused, get the next frame from the frame processor
                     frame_tensor = self.frame_processor.get()
                     if frame_tensor is not None:
+                        logger.info(
+                            "VideoProcessingTrack recv got tensor shape=%s",
+                            frame_tensor.shape,
+                        )
                         frame = VideoFrame.from_ndarray(
                             frame_tensor.numpy(), format="rgb24"
                         )
