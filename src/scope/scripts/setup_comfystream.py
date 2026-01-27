@@ -339,89 +339,6 @@ def build_depthanything_engines():
         print("✓ DepthAnything V2 (large) engine already exists")
 
 
-def build_liveportrait_engines():
-    """Build FasterLivePortrait TensorRT engines if node is installed."""
-    liveportrait_node_dir = (
-        COMFYUI_WORKSPACE / "custom_nodes" / "ComfyUI-FasterLivePortrait"
-    )
-    liveportrait_build_script = (
-        liveportrait_node_dir / "scripts" / "build_fasterliveportrait_trt.sh"
-    )
-    liveportrait_models_dir = COMFYUI_WORKSPACE / "models" / "liveportrait_onnx"
-
-    if not liveportrait_node_dir.exists() or not liveportrait_build_script.exists():
-        print("⚠ FasterLivePortrait node not found, skipping engine builds")
-        return
-
-    engine_check = liveportrait_models_dir / "warping_spade-fix.trt"
-    if engine_check.exists():
-        print("✓ FasterLivePortrait engines already exist")
-        return
-
-    print("\n=== Building FasterLivePortrait TensorRT Engines ===")
-    subprocess.run(
-        [
-            "bash",
-            str(liveportrait_build_script),
-            str(liveportrait_models_dir),
-            str(liveportrait_models_dir),
-            str(liveportrait_models_dir),
-        ],
-        cwd=str(liveportrait_models_dir),
-        env=get_comfyui_env(),
-        check=True,
-    )
-    print("✓ Built FasterLivePortrait engines")
-
-
-def build_streamdiffusion_engines():
-    """Build StreamDiffusion engines using build_targets.yaml."""
-    if not BUILD_TARGETS_CONFIG.exists():
-        print("⚠ build_targets.yaml not found, skipping StreamDiffusion engine builds")
-        return
-
-    print("\n=== Building StreamDiffusion TensorRT Engines ===")
-
-    with open(BUILD_TARGETS_CONFIG) as f:
-        targets = yaml.safe_load(f)
-
-    info = targets.get("streamdiffusion")
-    if not info:
-        print("⚠ streamdiffusion not found in build_targets.yaml, skipping")
-        return
-
-    # Resolve paths relative to ComfyUI workspace
-    folder_rel = info.get("folder", "")
-    script_rel = info.get("script", "")
-    configs_rel = info.get("configs", [])
-
-    folder = COMFYUI_WORKSPACE / folder_rel if folder_rel else None
-    script = COMFYUI_WORKSPACE / script_rel if script_rel else None
-
-    if not folder or not folder.exists() or not script or not script.exists():
-        print(
-            f"⚠ StreamDiffusion folder or script not found at {folder or 'unknown'}, skipping"
-        )
-        return
-
-    for config_rel in configs_rel:
-        config_path = COMFYUI_WORKSPACE / config_rel
-        if not config_path.exists():
-            print(f"⚠ Config {config_path} not found, skipping")
-            continue
-
-        print(f"Building engine with config: {config_path.name}")
-        try:
-            subprocess.run(
-                [sys.executable, str(script), "--config", str(config_path)],
-                env=get_comfyui_env(),
-                check=True,
-            )
-            print(f"✓ Built engine for {config_path.name}")
-        except subprocess.CalledProcessError as e:
-            print(f"✗ Error building engine for {config_path.name}: {e}")
-
-
 def build_engines():
     """Build all TensorRT engines."""
     print("\n=== Building TensorRT Engines ===")
@@ -429,8 +346,6 @@ def build_engines():
 
     build_dreamshaper_engines()
     build_depthanything_engines()
-    build_liveportrait_engines()
-    build_streamdiffusion_engines()
 
     print("\n✓ All engine builds completed")
 
