@@ -2,8 +2,8 @@ from pathlib import Path
 
 from scope.server.artifacts import DirectDownloadArtifact
 
-
 WORKSPACE = Path.home() / "ComfyUI"
+
 
 # Helper to build absolute paths under the ComfyUI workspace
 def _p(relative: str) -> str:
@@ -102,54 +102,54 @@ COMFYSTREAM_ARTIFACTS = [
         dest_path=_p("models/tensorrt/depth-anything/depth_anything_v2_vitl.onnx"),
     ),
     # LivePortrait ONNX + JoyVASA support files
-    DirectDownloadArtifact(
-        url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/warping_spade-fix.onnx?download=true",
-        dest_path=_p("models/liveportrait_onnx/warping_spade-fix.onnx"),
-    ),
-    DirectDownloadArtifact(
-        url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/motion_extractor.onnx?download=true",
-        dest_path=_p("models/liveportrait_onnx/motion_extractor.onnx"),
-    ),
-    DirectDownloadArtifact(
-        url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/landmark.onnx?download=true",
-        dest_path=_p("models/liveportrait_onnx/landmark.onnx"),
-    ),
-    DirectDownloadArtifact(
-        url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/retinaface_det_static.onnx?download=true",
-        dest_path=_p("models/liveportrait_onnx/retinaface_det_static.onnx"),
-    ),
-    DirectDownloadArtifact(
-        url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/face_2dpose_106_static.onnx?download=true",
-        dest_path=_p("models/liveportrait_onnx/face_2dpose_106_static.onnx"),
-    ),
-    DirectDownloadArtifact(
-        url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/appearance_feature_extractor.onnx?download=true",
-        dest_path=_p("models/liveportrait_onnx/appearance_feature_extractor.onnx"),
-    ),
-    DirectDownloadArtifact(
-        url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/stitching.onnx?download=true",
-        dest_path=_p("models/liveportrait_onnx/stitching.onnx"),
-    ),
-    DirectDownloadArtifact(
-        url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/stitching_eye.onnx?download=true",
-        dest_path=_p("models/liveportrait_onnx/stitching_eye.onnx"),
-    ),
-    DirectDownloadArtifact(
-        url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/stitching_lip.onnx?download=true",
-        dest_path=_p("models/liveportrait_onnx/stitching_lip.onnx"),
-    ),
-    DirectDownloadArtifact(
-        url="https://huggingface.co/jdh-algo/JoyVASA/resolve/main/motion_generator/motion_generator_hubert_chinese.pt?download=true",
-        dest_path=_p("models/liveportrait_onnx/joyvasa_models/motion_generator_hubert_chinese.pt"),
-    ),
-    DirectDownloadArtifact(
-        url="https://huggingface.co/TencentGameMate/chinese-hubert-base/resolve/main/chinese-hubert-base-fairseq-ckpt.pt?download=true",
-        dest_path=_p("models/liveportrait_onnx/joyvasa_models/chinese-hubert-base-fairseq-ckpt.pt"),
-    ),
-    DirectDownloadArtifact(
-        url="https://huggingface.co/jdh-algo/JoyVASA/resolve/main/motion_template/motion_template.pkl?download=true",
-        dest_path=_p("models/liveportrait_onnx/joyvasa_models/motion_template.pkl"),
-    ),
+    # DirectDownloadArtifact(
+    #     url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/warping_spade-fix.onnx?download=true",
+    #     dest_path=_p("models/liveportrait_onnx/warping_spade-fix.onnx"),
+    # ),
+    # DirectDownloadArtifact(
+    #     url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/motion_extractor.onnx?download=true",
+    #     dest_path=_p("models/liveportrait_onnx/motion_extractor.onnx"),
+    # ),
+    # DirectDownloadArtifact(
+    #     url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/landmark.onnx?download=true",
+    #     dest_path=_p("models/liveportrait_onnx/landmark.onnx"),
+    # ),
+    # DirectDownloadArtifact(
+    #     url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/retinaface_det_static.onnx?download=true",
+    #     dest_path=_p("models/liveportrait_onnx/retinaface_det_static.onnx"),
+    # ),
+    # DirectDownloadArtifact(
+    #     url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/face_2dpose_106_static.onnx?download=true",
+    #     dest_path=_p("models/liveportrait_onnx/face_2dpose_106_static.onnx"),
+    # ),
+    # DirectDownloadArtifact(
+    #     url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/appearance_feature_extractor.onnx?download=true",
+    #     dest_path=_p("models/liveportrait_onnx/appearance_feature_extractor.onnx"),
+    # ),
+    # DirectDownloadArtifact(
+    #     url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/stitching.onnx?download=true",
+    #     dest_path=_p("models/liveportrait_onnx/stitching.onnx"),
+    # ),
+    # DirectDownloadArtifact(
+    #     url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/stitching_eye.onnx?download=true",
+    #     dest_path=_p("models/liveportrait_onnx/stitching_eye.onnx"),
+    # ),
+    # DirectDownloadArtifact(
+    #     url="https://huggingface.co/warmshao/FasterLivePortrait/resolve/main/liveportrait_onnx/stitching_lip.onnx?download=true",
+    #     dest_path=_p("models/liveportrait_onnx/stitching_lip.onnx"),
+    # ),
+    # DirectDownloadArtifact(
+    #     url="https://huggingface.co/jdh-algo/JoyVASA/resolve/main/motion_generator/motion_generator_hubert_chinese.pt?download=true",
+    #     dest_path=_p("models/liveportrait_onnx/joyvasa_models/motion_generator_hubert_chinese.pt"),
+    # ),
+    # DirectDownloadArtifact(
+    #     url="https://huggingface.co/TencentGameMate/chinese-hubert-base/resolve/main/chinese-hubert-base-fairseq-ckpt.pt?download=true",
+    #     dest_path=_p("models/liveportrait_onnx/joyvasa_models/chinese-hubert-base-fairseq-ckpt.pt"),
+    # ),
+    # DirectDownloadArtifact(
+    #     url="https://huggingface.co/jdh-algo/JoyVASA/resolve/main/motion_template/motion_template.pkl?download=true",
+    #     dest_path=_p("models/liveportrait_onnx/joyvasa_models/motion_template.pkl"),
+    # ),
     # HuggingFace repo example (if future multi-file fetch is needed)
     # HuggingfaceRepoArtifact can be used here if we need directories instead of single files.
 ]

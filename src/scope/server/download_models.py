@@ -23,7 +23,8 @@ logger = logging.getLogger(__name__)
 # Download settings
 CHUNK_SIZE = 10 * 1024 * 1024  # 10MB chunks
 PROGRESS_LOG_INTERVAL_PERCENT = 5.0
-DOWNLOAD_TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
+# Large model files need generous read timeout for slow connections, but connect should be quick
+DOWNLOAD_TIMEOUT = httpx.Timeout(connect=30.0, read=300.0, write=30.0, pool=30.0)
 
 
 def get_repo_files(
@@ -175,6 +176,17 @@ def http_get(
                 _write_stream_to_file(
                     response, temp_path, 0, expected_size, on_progress
                 )
+
+        # Verify temp file exists and has content before moving
+        if not temp_path.exists():
+            raise RuntimeError(
+                f"Download failed: temp file {temp_path} was not created"
+            )
+        if temp_path.stat().st_size == 0:
+            temp_path.unlink(missing_ok=True)
+            raise RuntimeError(
+                f"Download failed: temp file {temp_path} is empty"
+            )
 
         # Move temp file to final location
         shutil.move(str(temp_path), str(dest_path))

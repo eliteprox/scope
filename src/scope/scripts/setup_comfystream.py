@@ -9,6 +9,7 @@ Performs complete artifact preparation:
 """
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,17 +17,31 @@ from pathlib import Path
 import yaml
 
 COMFYUI_WORKSPACE = Path.home() / "ComfyUI"
-COMFYUI_REPO = "https://github.com/comfyorg/comfyui"
+COMFYUI_REPO = "https://github.com/Comfy-Org/ComfyUI"
+COMFYUI_VERSION = "v0.3.76"
 
 # Resolve configs from scope repository
 SCOPE_ROOT = Path(__file__).parent.parent.parent.parent
 CONFIGS_DIR = SCOPE_ROOT / "docs" / "configs"
-NODES_CONFIG = CONFIGS_DIR / "nodes.yaml"
+NODES_CONFIG = CONFIGS_DIR / "nodes-streamdiffusion.yaml"
 BUILD_TARGETS_CONFIG = CONFIGS_DIR / "build_targets.yaml"
 
 # TensorRT engine paths
 TENSORRT_OUTPUT_DIR = COMFYUI_WORKSPACE / "output" / "tensorrt"
 TENSORRT_MODELS_DIR = COMFYUI_WORKSPACE / "models" / "tensorrt"
+
+
+def get_comfyui_env():
+    """Get environment dict with COMFYUI_WORKSPACE set for subprocess calls.
+
+    Note: We intentionally do NOT add the workspace to PYTHONPATH because
+    build scripts should use the pip-installed ComfyUI package (comfyui),
+    not the cloned workspace. The workspace is only for custom_nodes and models.
+    """
+    env = os.environ.copy()
+    env["COMFYUI_WORKSPACE"] = str(COMFYUI_WORKSPACE)
+    env["COMFYUI_CWD"] = str(COMFYUI_WORKSPACE)
+    return env
 
 
 def parse_args():
@@ -63,16 +78,50 @@ def parse_args():
 
 
 def setup_comfyui():
-    """Clone ComfyUI repository if missing."""
+    """Clone ComfyUI repository at pinned version if missing, or checkout pinned version."""
     if not COMFYUI_WORKSPACE.exists():
-        print(f"Cloning ComfyUI to {COMFYUI_WORKSPACE}...")
+        print(f"Cloning ComfyUI {COMFYUI_VERSION} to {COMFYUI_WORKSPACE}...")
         subprocess.run(
-            ["git", "clone", COMFYUI_REPO, str(COMFYUI_WORKSPACE)],
+            [
+                "git",
+                "clone",
+                "--branch",
+                COMFYUI_VERSION,
+                "--depth",
+                "1",
+                COMFYUI_REPO,
+                str(COMFYUI_WORKSPACE),
+            ],
             check=True,
         )
-        print("✓ ComfyUI cloned successfully")
+        print(f"✓ ComfyUI {COMFYUI_VERSION} cloned successfully")
     else:
-        print(f"✓ ComfyUI already exists at {COMFYUI_WORKSPACE}")
+        # Ensure we're on the correct version
+        result = subprocess.run(
+            ["git", "describe", "--tags", "--exact-match"],
+            cwd=str(COMFYUI_WORKSPACE),
+            capture_output=True,
+            text=True,
+        )
+        current_version = result.stdout.strip() if result.returncode == 0 else None
+
+        if current_version != COMFYUI_VERSION:
+            print(f"Checking out ComfyUI {COMFYUI_VERSION}...")
+            subprocess.run(
+                ["git", "fetch", "--tags"],
+                cwd=str(COMFYUI_WORKSPACE),
+                check=True,
+            )
+            subprocess.run(
+                ["git", "checkout", COMFYUI_VERSION],
+                cwd=str(COMFYUI_WORKSPACE),
+                check=True,
+            )
+            print(f"✓ ComfyUI updated to {COMFYUI_VERSION}")
+        else:
+            print(
+                f"✓ ComfyUI {COMFYUI_VERSION} already installed at {COMFYUI_WORKSPACE}"
+            )
 
 
 def setup_nodes(config_path: Path):
@@ -185,12 +234,15 @@ def build_dreamshaper_engines():
                 sys.executable,
                 "-m",
                 "comfystream.scripts.build_trt",
+                "--workspace",
+                str(COMFYUI_WORKSPACE),
                 "--model",
                 str(dreamshaper_model),
                 "--out-engine",
                 str(config["path"]),
             ]
             + config["args"],
+            env=get_comfyui_env(),
             check=True,
         )
         print(f"✓ Built {config['name']} engine")
@@ -207,6 +259,8 @@ def build_dreamshaper_engines():
                 sys.executable,
                 "-m",
                 "comfystream.scripts.build_trt",
+                "--workspace",
+                str(COMFYUI_WORKSPACE),
                 "--model",
                 str(dreamshaper_model),
                 "--out-engine",
@@ -224,6 +278,7 @@ def build_dreamshaper_engines():
                 "--max-height",
                 "704",
             ],
+            env=get_comfyui_env(),
             check=True,
         )
         print("✓ Built dynamic engine")
@@ -254,6 +309,7 @@ def build_depthanything_engines():
         subprocess.run(
             [sys.executable, str(depth_export_script)],
             cwd=str(depth_dir),
+            env=get_comfyui_env(),
             check=True,
         )
         print("✓ Built DepthAnything V2 engine")
@@ -275,6 +331,7 @@ def build_depthanything_engines():
                 str(onnx_large_path),
             ],
             cwd=str(depth_dir),
+            env=get_comfyui_env(),
             check=True,
         )
         print("✓ Built DepthAnything V2 (large) engine")
@@ -311,6 +368,7 @@ def build_liveportrait_engines():
             str(liveportrait_models_dir),
         ],
         cwd=str(liveportrait_models_dir),
+        env=get_comfyui_env(),
         check=True,
     )
     print("✓ Built FasterLivePortrait engines")
@@ -356,6 +414,7 @@ def build_streamdiffusion_engines():
         try:
             subprocess.run(
                 [sys.executable, str(script), "--config", str(config_path)],
+                env=get_comfyui_env(),
                 check=True,
             )
             print(f"✓ Built engine for {config_path.name}")

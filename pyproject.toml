@@ -38,7 +38,7 @@ dependencies = [
     "easydict>=1.13",
     "diffusers>=0.31.0",
     "ftfy>=6.3.1",
-    "transformers>=4.49.0",
+    "transformers>=4.49.0,<4.56",
     "einops>=0.8.1",
     "lmdb>=1.7.3",
     "omegaconf>=2.3.0",
@@ -107,7 +107,14 @@ dev = [
     "freezegun>=1.5.5",
 ]
 comfystream = [
-    "comfystream @ file:/home/elite/repos/comfystream-clean",
+    "comfystream @ file:/home/elite/repos/comfystream",
+    "xformers==0.0.32.post2; sys_platform == 'linux' or sys_platform == 'win32'",
+    # TensorRT engine build dependencies
+    "tensorrt==10.12.0.36; sys_platform == 'linux'",
+    "tensorrt-cu12==10.12.0.36; sys_platform == 'linux'",
+    "nvidia-modelopt; sys_platform == 'linux'",
+    "onnx==1.18.0; sys_platform == 'linux'",
+    "onnxruntime-gpu==1.23.2; sys_platform == 'linux'",
 ]
 
 [tool.pytest.ini_options]

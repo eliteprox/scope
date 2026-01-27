@@ -22,12 +22,14 @@ Scope now supports a ComfyUI-based pipeline via the ComfyStream library. The int
 
 1. **Install deps**
    ```bash
-   uv sync --group comfystream
+    uv sync --group comfystream
+    #UV_PYTHON=3.11 uv sync --python 3.11 --group comfystream --reinstall \
+  --extra-index-url https://download.pytorch.org/whl/cu128
    ```
 
 2. **Prepare ComfyUI workspace + nodes (first time)**
    ```bash
-   uv run python src/scope/scripts/setup_comfystream.py
+   UV_NO_SYNC=1 uv run python src/scope/scripts/setup_comfystream.py
    ```
    - Clones ComfyUI to `~/ComfyUI` if missing.
    - Runs `setup_nodes.py` with `nodes-streamdiffusion.yaml` to install required custom nodes.
