@@ -378,7 +378,7 @@ export const uploadComfyImage = async (
 };
 
 // Comfy workflows (public comfy-workflows-api)
-const COMFY_WORKFLOWS_API = "https://eliteencoder.net:8088/workflows";
+const COMFY_WORKFLOWS_API = "https://eliteencoder.net/workflows";
 
 export const getComfyWorkflows = async (): Promise<ComfyWorkflowApiItem[]> => {
   const tryFetch = async (url: string) => {
