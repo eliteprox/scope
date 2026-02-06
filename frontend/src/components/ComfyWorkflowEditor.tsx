@@ -44,9 +44,15 @@ function isConnectionValue(value: unknown): boolean {
   );
 }
 
-function parseWorkflow(prompts: string): ComfyWorkflowGraph | null {
+function parseWorkflow(
+  prompts: string | Record<string, ComfyWorkflowNode>
+): ComfyWorkflowGraph | null {
   try {
-    const parsed = JSON.parse(prompts) as ComfyWorkflowGraph;
+    // The API may return prompts as an already-parsed object or as a JSON string
+    const parsed =
+      typeof prompts === "string"
+        ? (JSON.parse(prompts) as ComfyWorkflowGraph)
+        : (prompts as ComfyWorkflowGraph);
     if (parsed && typeof parsed === "object") {
       return parsed;
     }

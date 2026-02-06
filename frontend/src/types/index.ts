@@ -130,7 +130,7 @@ export interface ModelStatusResponse {
 export interface ComfyWorkflowApiItem {
   id: string;
   name: string;
-  prompts: string;
+  prompts: string | Record<string, ComfyWorkflowNode>;
   tags?: string[];
   createdAt?: number;
   updatedAt?: number;
