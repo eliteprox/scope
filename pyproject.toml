@@ -43,7 +43,9 @@ dependencies = [
     "lmdb>=1.7.3",
     "omegaconf>=2.3.0",
     "accelerate>=1.1.1",
-    "flash-attn==2.8.2; sys_platform == 'linux' or sys_platform == 'win32'",
+    # flash-attn prebuilt wheel for cu128 + torch 2.8 + Python 3.10 (avoids build issues)
+    "flash-attn @ https://github.com/mjun0812/flash-attention-prebuild-wheels/releases/download/v0.3.14/flash_attn-2.8.2%2Bcu128torch2.8-cp310-cp310-linux_x86_64.whl ; sys_platform == 'linux' and python_version == '3.10'",
+    "flash-attn==2.8.2; sys_platform == 'win32'",
     "sageattention==2.2.0; sys_platform == 'linux' or sys_platform == 'win32'",
     "safetensors>=0.6.2",
     "huggingface_hub>=0.25.0",
@@ -107,7 +109,7 @@ dev = [
     "freezegun>=1.5.5",
 ]
 comfystream = [
-    "comfystream @ file:/home/elite/repos/comfystream",
+    "comfystream @ git+https://github.com/eliteprox/comfystream.git@cadcc80a491fb6d1760cd9451b35d600f97e315d",
     "xformers==0.0.32.post2; sys_platform == 'linux' or sys_platform == 'win32'",
     # TensorRT engine build dependencies
     "tensorrt==10.12.0.36; sys_platform == 'linux'",
