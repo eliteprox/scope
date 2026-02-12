@@ -85,6 +85,14 @@ def vace_context_scale_field(default: float = 1.0) -> FieldInfo:
     )
 
 
+def workflow_prompt_field(default: dict | None = None) -> FieldInfo:
+    """Workflow prompt field for workflow-based pipelines (e.g. ComfyStream)."""
+    return Field(
+        default=default,
+        description="Full workflow prompt dict for workflow-based pipelines (e.g. ComfyUI node graph)",
+    )
+
+
 # Type alias for input modes
 InputMode = Literal["text", "video"]
 
@@ -206,6 +214,9 @@ class BasePipelineConfig(BaseModel):
     # VACE (optional reference image conditioning)
     ref_images: list[str] | None = ref_images_field()
     vace_context_scale: float = vace_context_scale_field()
+
+    # Workflow prompt for workflow-based pipelines (e.g. ComfyStream)
+    workflow_prompt: dict | None = workflow_prompt_field()
 
     @classmethod
     def get_pipeline_metadata(cls) -> dict[str, str]:

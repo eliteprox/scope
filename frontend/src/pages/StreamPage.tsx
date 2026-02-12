@@ -566,7 +566,10 @@ export function StreamPage() {
       comfyWorkflowOverrides: {},
     });
 
-    // If streaming, reload the pipeline with the new workflow
+    // If streaming, reload the pipeline with the new workflow.
+    // Switching workflows entirely requires a fresh pipeline state via loadPipeline.
+    // For live override changes within the same workflow, see handleComfyWorkflowOverridesChange
+    // which uses sendParameterUpdate with workflow_prompt instead.
     if (isStreaming && settings.pipelineId === "comfystream") {
       const workflowWithOverrides = applyComfyOverrides(workflow, {});
       const loadParams: Record<string, unknown> = {
@@ -585,6 +588,17 @@ export function StreamPage() {
     updateSettings({
       comfyWorkflowOverrides: overrides,
     });
+
+    // If streaming with comfystream, send the updated workflow via parameter update path
+    if (isStreaming && settings.pipelineId === "comfystream" && settings.comfyWorkflow) {
+      const workflowWithOverrides = applyComfyOverrides(
+        settings.comfyWorkflow,
+        overrides
+      );
+      sendParameterUpdate({
+        workflow_prompt: workflowWithOverrides,
+      });
+    }
   };
 
   const handleResetCache = () => {

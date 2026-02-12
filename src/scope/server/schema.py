@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from scope.core.pipelines.comfystream.schema import ComfyStreamConfig
 from scope.core.pipelines.krea_realtime_video.schema import KreaRealtimeVideoConfig
 from scope.core.pipelines.longlive.schema import LongLiveConfig
 from scope.core.pipelines.streamdiffusionv2.schema import StreamDiffusionV2Config
@@ -393,6 +394,30 @@ class KreaRealtimeVideoLoadParams(LoRAEnabledLoadParams):
     )
 
 
+class ComfyStreamLoadParams(PipelineLoadParams):
+    """Load parameters for ComfyStream pipeline.
+
+    Defaults are derived from ComfyStreamConfig to ensure consistency.
+    """
+
+    height: int = Field(
+        default=ComfyStreamConfig.model_fields["height"].default,
+        description="Target video height",
+        ge=64,
+        le=2048,
+    )
+    width: int = Field(
+        default=ComfyStreamConfig.model_fields["width"].default,
+        description="Target video width",
+        ge=64,
+        le=2048,
+    )
+    workflow: str | None = Field(
+        default=None,
+        description="ComfyUI workflow as JSON string or file path.",
+    )
+
+
 class PipelineLoadRequest(BaseModel):
     """Pipeline load request schema."""
 
@@ -401,9 +426,10 @@ class PipelineLoadRequest(BaseModel):
     )
     load_params: (
         StreamDiffusionV2LoadParams
-        | PassthroughLoadParams
         | LongLiveLoadParams
         | KreaRealtimeVideoLoadParams
+        | ComfyStreamLoadParams
+        | PassthroughLoadParams
         | None
     ) = Field(default=None, description="Pipeline-specific load parameters")
 

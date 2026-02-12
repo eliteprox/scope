@@ -55,6 +55,7 @@ class ComfyStreamPipeline(Pipeline):
         self._loop = _start_event_loop()
         self._pipeline = None
         self._init_lock = threading.Lock()
+        self._last_workflow_prompt = None
 
     def _run_async(self, coro):
         return asyncio.run_coroutine_threadsafe(coro, self._loop).result()
@@ -85,7 +86,10 @@ class ComfyStreamPipeline(Pipeline):
                 await pipeline.initialize()
                 return pipeline
 
-            self._pipeline = self._run_async(_create())
+            # Use a local variable so self._pipeline stays None until fully ready.
+            # This prevents the pipeline from getting stuck in INITIALIZING if
+            # apply_prompts fails - the next call will retry from scratch.
+            pipeline = self._run_async(_create())
 
             # Load workflow - use provided workflow or default inverted-color workflow
             if self.workflow:
@@ -116,10 +120,10 @@ class ComfyStreamPipeline(Pipeline):
                 }
                 logger.info("Using default inverted-color workflow")
 
-            self._run_async(self._pipeline.apply_prompts(prompts, skip_warmup=False))
+            self._run_async(pipeline.apply_prompts(prompts, skip_warmup=False))
 
             # Verify workflow capabilities are detected correctly
-            io_caps = self._pipeline.get_workflow_io_capabilities()
+            io_caps = pipeline.get_workflow_io_capabilities()
             if not io_caps["video"]["input"]:
                 raise RuntimeError(
                     f"Workflow does not have video input capability. "
@@ -128,23 +132,28 @@ class ComfyStreamPipeline(Pipeline):
             # Note: Don't start streaming here - it will be started in __call__()
             # when frames are ready. Starting early causes LoadTensor timeouts.
 
+            # Only assign after everything succeeds
+            self._pipeline = pipeline
+
     def prepare(self, **kwargs) -> Requirements:
         """Apply workflow if provided.
 
         Note: The 'prompts' parameter from scope is text prompts (list[PromptItem])
         for diffusion conditioning. ComfyStream workflows are different - they are
-        ComfyUI node graphs. Use 'comfyui_workflow' for runtime workflow updates.
+        ComfyUI node graphs. Use 'workflow_prompt' for runtime workflow updates.
         Text prompts from scope are NOT applicable to comfystream.
         """
         self._ensure_pipeline()
 
         # Handle ComfyUI workflow updates (different from scope's text prompts)
-        # comfyui_workflow should be a ComfyUI workflow dict, not text prompts
-        comfyui_workflow = kwargs.get("comfyui_workflow")
-        if comfyui_workflow is not None:
+        # workflow_prompt should be a ComfyUI workflow dict, not text prompts
+        workflow_prompt = kwargs.get("workflow_prompt")
+        if workflow_prompt is not None and workflow_prompt != self._last_workflow_prompt:
+            logger.info("Applying workflow_prompt update")
             self._run_async(
-                self._pipeline.apply_prompts(comfyui_workflow, skip_warmup=False)
+                self._pipeline.apply_prompts(workflow_prompt, skip_warmup=False)
             )
+            self._last_workflow_prompt = workflow_prompt
 
             # Verify workflow capabilities are detected correctly
             io_caps = self._pipeline.get_workflow_io_capabilities()
